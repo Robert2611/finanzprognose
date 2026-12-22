@@ -1,7 +1,7 @@
 # Builds and publishes the Docker image when a GitHub release is published.
 #   - tests must pass first
 #   - image: ghcr.io/<owner>/finanzprognose:<tag>, plus :latest for non-prereleases
-#   - deploy/install.sh is attached to the release as the entry point for new installations
+#   - app-host installs and updates the image on the VM (B-033), so no install script is attached
 name: Release
 
 on:
@@ -9,7 +9,7 @@ on:
     types: [published]
 
 permissions:
-  contents: write   # upload the release asset
+  contents: read
   packages: write   # push to ghcr.io
 
 jobs:
@@ -28,7 +28,7 @@ jobs:
 
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: "3.13"
           cache: pip
 
       - name: Run tests (including the browser tests of the contract suite)
@@ -64,8 +64,3 @@ jobs:
           build-args: APP_VERSION=${{ env.TAG }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
-
-      - name: Attach install.sh to the release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release upload "$TAG" deploy/install.sh --clobber
