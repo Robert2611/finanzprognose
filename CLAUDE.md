@@ -75,7 +75,8 @@ API docs are served at `/api/docs`. There is no linter or formatter configured.
 - **Money is integer cents**, in the API and in the DB. Percentage adjustments use `Decimal` with `ROUND_HALF_UP`.
 - **`data_version` = `MAX(audit_log.id)`.** It is the change counter of the export and `/api/state`.
 - **Single writer:** writes are serialized with a process-level `threading.Lock` plus `BEGIN IMMEDIATE`. This is why the Dockerfile runs uvicorn with `--workers 1`. Do not add workers.
-- **The database stays in WAL mode on local disk** (`/data`), so app-host can copy it safely with SQLite's online backup while the app writes.
+- **Backups are never deleted or overwritten.** Since B-033 app-host makes them (temp file, fsync, rename, refused without `.nas-marker` on the NAS, `backups.log` with SHA-256); that is a requirement on app-host, and the app must not weaken it: it never writes, deletes or reads backups itself and has no route that could replace the live database.
+- **The database stays in WAL mode on local disk** (`/data`), so app-host can copy it safely with SQLite's online backup while the app writes; it backs up only when the file changed (the app needs to do nothing for that).
 
 ### Forecast semantics
 
