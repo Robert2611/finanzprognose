@@ -3,8 +3,8 @@ ID prefix: FE-NAV
 Layer: frontend
 
 ## Purpose
-The app shell: a fixed header with seven nav buttons, an update pill and a backup status pill, a `#main`
-content area, and hash-based routing that swaps views without a page reload. It also loads
+The app shell: a fixed header with five nav buttons, app-host's warning below it (B-033), a
+`#main` content area, and hash-based routing that swaps views without a page reload. It also loads
 the app state once at startup and re-renders on navigation, and shows a top-level error
 banner if a view fails.
 
@@ -12,13 +12,11 @@ banner if a view fails.
 Static page `index.html` (served at `/`). Stable DOM anchors (the main selectors a browser
 test can rely on):
 - `header` with `.brand` text `"Finanzprognose"`.
-- `nav#nav` containing seven `<button data-view=…>`: `prognose` ("Prognose"),
+- `nav#nav` containing five `<button data-view=…>`: `prognose` ("Prognose"),
   `buchungen` ("Wiederkehrend"), `einmalig` ("Einmalig", B-027), `konten`
-  ("Konten & Ist-Stände"), `verlauf` ("Verlauf"),
-  `sicherung` ("Sicherung"), `version` ("Version", B-026).
-- `button#updatePill.pill` (`data-view="version"`), hidden unless an update is available,
-  running or failed (`FE-UPDATE-001`).
-- `button#backupPill.pill` (also `data-view="sicherung"`).
+  ("Konten & Ist-Stände"), `verlauf` ("Verlauf").
+- `app-host-warning[src="/api/app-host/status"]` right after the header: the warning
+  component of `app-host-client`, loaded from `/app-host-warning.js` (API-APPHOST).
 - `main#main` — the view container.
 - `div#toast` — transient toast messages.
 
@@ -28,14 +26,15 @@ Routing exports (from `core.js`): `setView(v)`, `render()`, `load()`, `refresh()
 ## Dependencies & side effects
 `load()` calls `GET /api/state`. Clicking a `[data-view]` element sets `location.hash` and
 re-renders. The active view maps: `prognose→forecast`, `buchungen→entries`, `einmalig→once`,
-`konten→accounts`, `verlauf→audit`, `sicherung→backup`, `version→update` (unknown → forecast).
+`konten→accounts`, `verlauf→audit` (unknown → forecast). The warning component polls
+`/api/app-host/status` every minute on its own.
 
 ## Behavior clauses
 
 - `FE-NAV-001` [INFERRED] On load, the app fetches `/api/state`, renders the initial view
-  (from `location.hash`, default `prognose`), and starts the backup-pill and update-pill refresh.
-- `FE-NAV-002` [INFERRED] The header always shows the seven nav buttons with the exact German
-  labels listed above, plus the backup pill.
+  (from `location.hash`, default `prognose`).
+- `FE-NAV-002` [INFERRED] The header always shows the five nav buttons with the exact German
+  labels listed above, and no backup or update pill (both views moved to app-host, B-033).
 - `FE-NAV-003` [INFERRED] Clicking a nav button sets `location.hash` to its `data-view` and
   renders the corresponding view into `#main`.
 - `FE-NAV-004` [INFERRED] The nav button whose `data-view` equals the current view has the
@@ -49,11 +48,13 @@ re-renders. The active view maps: `prognose→forecast`, `buchungen→entries`, 
   error message instead of crashing the shell.
 - `FE-NAV-008` [INFERRED] If the initial `/api/state` load fails (backend down), `#main`
   shows a `.banner.err` with the error message.
-- `FE-NAV-009` [INFERRED] `refresh()` reloads state, re-renders the current view, and updates
-  the backup pill — used after any create/edit/archive/restore so the UI reflects the change
+- `FE-NAV-009` [INFERRED] `refresh()` reloads state and re-renders the current view — used after any create/edit/archive/restore so the UI reflects the change
   without a manual reload.
-- `FE-NAV-010` [INFERRED] The backup pill is itself a nav control (`data-view="sicherung"`):
-  clicking it opens the backup view.
+- `FE-NAV-012` [README] The page shows app-host's warning component (B-033). While
+  `/api/app-host/status` reports problems it shows them with the link to app-host; while
+  everything is fine it is empty.
+
+`FE-NAV-010` (the backup pill as a nav control) was retired with the pill in B-033.
 
 ## Examples
 - Load `/#konten` → the "Konten & Ist-Stände" view renders and its nav button is `active`.

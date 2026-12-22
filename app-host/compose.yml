@@ -1,0 +1,19 @@
+# Compose file for app-host (B-033). The image carries it as /app-host/compose.yml.
+# Variables set by app-host: APP_IMAGE, APP_USER, APP_PORT, APP_DATA_DIR, APP_STATUS_DIR;
+# BASIC_AUTH_USER and BASIC_AUTH_PASSWORD come from the settings in app.yaml.
+services:
+  app:
+    image: ${APP_IMAGE}
+    user: ${APP_USER}
+    restart: unless-stopped
+    ports:
+      - "${APP_PORT}:8000"
+    environment:
+      TZ: Europe/Berlin
+      BASIC_AUTH_USER: ${BASIC_AUTH_USER}
+      BASIC_AUTH_PASSWORD: ${BASIC_AUTH_PASSWORD}
+      DB_PATH: /data/finanzen.sqlite
+      APP_HOST_STATUS_DIR: /app-host-status
+    volumes:
+      - ${APP_DATA_DIR}:/data
+      - ${APP_STATUS_DIR}:/app-host-status:ro

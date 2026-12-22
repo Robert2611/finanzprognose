@@ -8,7 +8,7 @@ balance, and immediately sees a forecast. This is the "empty database → someth
 journey.
 
 ## Preconditions
-Fresh empty database. `APP_PASSWORD` empty (or valid credentials supplied). App served at
+Fresh empty database. `BASIC_AUTH_PASSWORD` empty (or valid credentials supplied). App served at
 the base URL.
 
 ## Scenarios (Given/When/Then)
@@ -35,9 +35,8 @@ the base URL.
   `#fdetail` panel shows that month's `"Anfangsstand"`/`"Endstand"` for the account.
   [FE-FORECAST]
 - `E2E-ONBOARD-007` [BROWSER-REQUIRED] **Given** no accounts and the backend reachable,
-  **when** the page loads, **then** the header shows the seven nav buttons (`Prognose`,
-  `Wiederkehrend`, `Einmalig`, `Konten & Ist-Stände`, `Verlauf`, `Sicherung`, `Version`) and
-  the backup pill.
+  **when** the page loads, **then** the header shows the five nav buttons (`Prognose`,
+  `Wiederkehrend`, `Einmalig`, `Konten & Ist-Stände`, `Verlauf`).
   [FE-NAV]
 
 ## Out of scope

@@ -15,7 +15,7 @@ def test_healthz(client):
 
 
 @pytest.mark.contract("API-STATE-001")
-@pytest.mark.app_settings(app_password="pw")
+@pytest.mark.app_settings(auth_password="pw")
 def test_healthz_needs_no_authentication(anon_client):
     """API-STATE-001: /healthz never requires authentication."""
     assert anon_client.get("/healthz").json() == {"ok": True}

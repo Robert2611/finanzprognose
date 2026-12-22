@@ -20,7 +20,7 @@ to `OPEN_QUESTIONS.md`, not presented as intended).
                                      code→German maps,      entries.js
                                      formDialog, router)    accounts.js
                                                             audit.js
-                                                            backup.js
+   /app-host-warning.js (from app-host-client: warning about backups/updates, B-033)
    vendor/lit-html.js (vendored, rendering engine)
              │
              │  fetch() JSON over HTTP, HTTP Basic Auth
@@ -40,19 +40,19 @@ to `OPEN_QUESTIONS.md`, not presented as intended).
       audit.py       audit read, revert (undo), export, data_version
       errors.py      ApiError/NotFound/Conflict
    app/forecast.py   pure compute(state, start, months) → per-month items
-   app/backup.py     daemon scheduler thread + run_backup()
+   app/app_host_routes.py  status file of app-host → /api/app-host/status (B-033)
+   app/export.py     export command for app-host (python -m app.export)
              │                               │
              ▼                               ▼
- SQLite  (DB_PATH, WAL,                NAS target  (BACKUP_DIR, local dir
-          synchronous=FULL)            standing in for the mounted NAS share;
-                                       guarded by a .nas-marker file)
+ SQLite  (DB_PATH in /data, WAL,       app-host status folder (APP_HOST_STATUS_DIR,
+          synchronous=FULL)            read-only; app-host backs up the DB itself)
 ```
 
 - The frontend is a thin presentation layer: it owns **all** human-readable German
   text and all formatting. The backend emits language-neutral `{code, params}` for
   errors, forecast explanations/warnings, and stores integer cents.
 - Single process only (`uvicorn --workers 1`): writes are serialized by a process-level
-  lock + `BEGIN IMMEDIATE`, and the backup scheduler runs in-process.
+  lock + `BEGIN IMMEDIATE`. Backups and updates are done by app-host (B-033).
 
 ---
 
@@ -70,9 +70,10 @@ to `OPEN_QUESTIONS.md`, not presented as intended).
 | `schemas.md` | `app.schemas` request models (`MODELS`, `AccountIn/Create`, `EntryIn`, `AdjustmentIn`, `CheckpointIn`) | Validate and normalize API request bodies; define cross-field rules (transfers, once-vs-recurring, set-vs-percent). |
 | `auth.md` | `app.auth.basic_auth` | HTTP Basic Auth middleware; gate every path except `/healthz` when a password is set. |
 | `app-errors.md` | `app.errors` (`validation_detail`, `register`) | Translate Pydantic/data-layer errors into the `{code, params}` HTTP envelope with the right status codes. |
+| `settings.md` | `app.settings.Settings.from_env` | Turn the environment into the per-app `Settings`. |
 
 `app/contracts.py` (response models) is **not** a standalone unit: its observable effect
-is the exact wire shape of `/api/state`, `/api/audit`, `/api/backup/status`, which is
+is the exact wire shape of `/api/state` and `/api/audit`, which is
 specified inside those API contracts and `data/schema.md`.
 
 ### HTTP API — endpoint groups (`contracts/api/`)
@@ -83,8 +84,8 @@ specified inside those API contracts and `data/schema.md`.
 | `resources.md` | `POST/PUT /api/{table}`, `POST /api/{table}/{id}/archive`, `.../restore` | Generic create/update/archive/restore for `entries`, `adjustments`, `checkpoints` (and account updates). |
 | `audit.md` | `GET /api/audit`, `POST /api/audit/{id}/revert` | Query the change log (filter/paginate) and undo a single logged change. |
 | `forecast.md` | `GET /api/forecast` | Run the forecast engine over current data for a start month + horizon. |
-| `backup.md` | `GET /api/backup/status`, `POST /api/backup/run` | Report backup status/file list and trigger a manual backup. |
-| `export.md` | `GET /api/export` | Download the full dataset as a JSON attachment. |
+| `export.md` | `GET /api/export`, `python -m app.export` | Download the full dataset as a JSON attachment; the same JSON for app-host's backups. |
+| `app-host.md` | `GET /api/app-host/status`, `GET /app-host-warning.js` | app-host's status for the page and its warning component (B-033). |
 
 ### Frontend — views & components (`contracts/frontend/`)
 | File | Unit | One-line purpose |
@@ -97,21 +98,19 @@ specified inside those API contracts and `data/schema.md`.
 | `once-view.md` | `once.js` `renderOnce`, `entry_dialogs.js` `onceDialog` | List/create/edit one-time bookings and transfers (B-027). |
 | `accounts-view.md` | `accounts.js` `renderAccounts`, `accountDialog`, `checkpointDialog` | Account cards with checkpoints; create/edit accounts and actual balances. |
 | `audit-view.md` | `audit.js` `renderAudit`, `historyDialog` | Change-log table with diffs, paging, per-row revert; per-record history dialog. |
-| `backup-view.md` | `backup.js` `renderBackup`, `refreshBackupPill` | Backup status panel, run button, file list, export link, and the header status pill. |
 
-`app.js` (8-line bootstrap) is listed **out of scope** in its own contract note (covered
-by `navigation.md` + `backup-view.md`); it only wires `load()`+`render()`+pill polling.
+`app.js` (bootstrap) is listed **out of scope** in its own contract note (covered
+by `navigation.md`); it only wires `load()`+`render()`.
 
 ### Data (`contracts/data/`)
 | File | Unit | One-line purpose |
 |---|---|---|
 | `schema.md` | SQLite schema | Tables, columns, types, constraints, FKs, triggers (DELETE block, append-only audit), indexes, `user_version`. |
 
-### Backup (`contracts/backup/`)
+### Deploy (`contracts/deploy/`)
 | File | Unit | One-line purpose |
 |---|---|---|
-| `backup.md` | Backup subsystem (`app.backup`) | Schedule, change-detection, artifact production, atomicity, failure handling, NAS-marker guard. |
-| `restore-manual.md` | Manual restore procedure | The documented restore steps rewritten as an acceptance contract with verification. |
+| `app-host.md` | `app-host/app.yaml`, `app-host/compose.yml`, `Dockerfile` | The files app-host reads from the image (B-033). The app's own backup, restore and updater were removed. |
 
 ### End-to-end flows (`contracts/e2e/`)
 | File | Flow | One-line purpose |
@@ -120,7 +119,7 @@ by `navigation.md` + `backup-view.md`); it only wires `load()`+`render()`+pill p
 | `bookings-adjustments.md` | Add income/expense/transfer + adjustments | Create bookings, attach adjustments, see effect on forecast with explanations. |
 | `checkpoints-deviation.md` | Enter actual balances | Add checkpoints, see expected/deviation, forecast continues from the real value. |
 | `archive-restore-undo.md` | Data-safety journeys | Archive/restore a record, undo a change from the history, nothing is deleted. |
-| `backup-and-export.md` | Backup & export | Run a manual backup (marker missing → error → success → unchanged), download JSON export. |
+| `export.md` | Export | Download the JSON export (the backup scenarios were retired in B-033). |
 | `auth-and-persistence.md` | Login + reload persistence | Basic-auth gate when a password is set; data survives reload. |
 
 ---
@@ -129,12 +128,11 @@ by `navigation.md` + `backup-view.md`); it only wires `load()`+`render()`+pill p
 
 **Entry point:** `app.main:app` (FastAPI), built by `create_app(Settings.from_env())`. Run with
 `uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 1`. The FastAPI *lifespan*
-runs `db.init(path)` then (unless `BACKUP_SCHEDULER=0`) `backup.start_scheduler(s)` on
-startup, and stops the scheduler on shutdown. `create_app(settings)` builds further
+runs `db.init(path)` on startup. `create_app(settings)` builds further
 independent instances (used by tests).
 
-**Ports:** container listens on **8000**; Docker maps host `${PORT:-8080}→8000`. Dev
-container forwards 8000.
+**Ports:** container listens on **8000**; app-host maps the app's port (default 8080, from
+`app.yaml`) → 8000. Dev container forwards 8000.
 
 **Static UI:** served by the app itself — `StaticFiles` mounted at `/` with `html=True`
 (so `/` serves `index.html`). API routes are registered before the mount.
@@ -143,24 +141,21 @@ container forwards 8000.
 | Var | Default | Meaning |
 |---|---|---|
 | `DB_PATH` | `/data/finanzen.sqlite` | SQLite file location (parent dir auto-created). `Settings.db_path`. |
-| `BACKUP_DIR` | `/backup` | Backup output directory (the NAS mount). |
-| `BACKUP_TIME` | `03:00` | Daily backup time, `HH:MM`, 24h. |
-| `BACKUP_REQUIRE_MARKER` | `1` | If `1`, refuse backup unless `BACKUP_DIR/.nas-marker` exists. |
-| `BACKUP_SCHEDULER` | `1` | If `0`, the daily backup thread is not started (tests). |
-| `APP_USER` | `admin` | Basic-auth username. |
-| `APP_PASSWORD` | `` (empty) | Basic-auth password; **empty disables auth entirely**. |
-| `BACKUP_HOST_DIR` | — | Compose-only: host path bind-mounted to `/backup`. |
-| `PORT` | `8080` | Compose-only: host port. |
-| `TZ` | `Europe/Berlin` | Timezone (affects `BACKUP_TIME` wall-clock and local timestamps). |
+| `BASIC_AUTH_USER` | `admin` | Basic-auth username (a setting in `app.yaml`). |
+| `BASIC_AUTH_PASSWORD` | `` (empty) | Basic-auth password (secret setting in `app.yaml`); **empty disables auth entirely**. |
+| `APP_VERSION` | `dev` | Release tag, baked into the image. |
+| `APP_HOST_STATUS_DIR` | `/app-host-status` | Folder with app-host's status file (read-only mount). |
+| `TZ` | `Europe/Berlin` | Timezone of local timestamps. |
 
-**Config files:** `.env` (from `.env.example`) for compose; `deploy/docker-compose.yml`
-(1 worker, volumes `./data:/data` and `BACKUP_HOST_DIR:/backup`); `Dockerfile`
-(`python:3.12-slim`, `--workers 1`, healthcheck on `/healthz`); `.devcontainer/devcontainer.json`
-(sets `DB_PATH`/`BACKUP_DIR` under `./data`, `BACKUP_REQUIRE_MARKER=0`, `APP_PASSWORD=`);
-`.vscode/launch.json` (F5 dev run, optional `dev` password).
+`APP_USER`, `APP_PORT`, `APP_DATA_DIR`, `APP_STATUS_DIR` and `APP_IMAGE` are set by app-host
+for `compose.yml` only; the app itself doesn't read them.
 
-**Backup state:** `backup_status.json` is written next to the DB file (same dir as
-`DB_PATH`), not in `BACKUP_DIR`.
+**Config files:** `app-host/app.yaml` and `app-host/compose.yml` (copied into the image at
+`/app-host`, read by app-host; volumes `${APP_DATA_DIR}:/data` and the read-only status
+folder, `user: ${APP_USER}`); `Dockerfile` (`python:3.13-slim`, `--workers 1`, healthcheck
+on `/healthz`); `.devcontainer/devcontainer.json` (sets `DB_PATH`/`APP_HOST_STATUS_DIR`
+under `./data`, `BASIC_AUTH_PASSWORD=`); `.vscode/launch.json` (F5 dev run, optional `dev`
+password).
 
 **DB internals:** WAL mode, `synchronous=FULL`, `foreign_keys=ON`, `busy_timeout=30000`,
 `user_version` baseline 1 + ordered `MIGRATIONS`.

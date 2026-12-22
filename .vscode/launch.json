@@ -1,6 +1,5 @@
 {
   // Run inside the dev container (see .devcontainer/), which provides the environment variables.
-  // Started without --reload on purpose: a reload would restart the in-process backup scheduler.
   "version": "0.2.0",
   "configurations": [
     {
@@ -17,7 +16,7 @@
       "request": "launch",
       "module": "uvicorn",
       "args": ["app.main:app", "--host", "0.0.0.0", "--port", "8000"],
-      "env": { "APP_USER": "admin", "APP_PASSWORD": "dev" },
+      "env": { "BASIC_AUTH_USER": "admin", "BASIC_AUTH_PASSWORD": "dev" },
       "justMyCode": true
     }
   ]

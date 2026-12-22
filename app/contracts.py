@@ -1,14 +1,14 @@
 """Output contract for the read endpoints (B-005 phase 2).
 
-These models define the wire shape of `/api/state`, `/api/audit` and `/api/backup/status`
+These models define the wire shape of `/api/state` and `/api/audit`
 independently of the storage schema: extra columns added to a table (e.g. by a future
 migration) are silently dropped here unless also added to the matching model, so unrelated
 schema changes don't change the API. Internal-only columns (`created_at`) are dropped for
 the same reason; `archived` is exposed as a real boolean instead of the stored 0/1.
 """
-from typing import Literal, Optional, Union
+from typing import Optional
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel
 
 
 class AccountOut(BaseModel):
@@ -80,80 +80,3 @@ class AuditEntryOut(BaseModel):
     after: Optional[dict] = None
     comment: str
     reverts_id: Optional[int] = None
-
-
-class BackupFileOut(BaseModel):
-    name: str
-    size: int
-    mtime: str
-
-
-class CodeOut(BaseModel):
-    """A language-neutral message: the frontend turns code + params into German text."""
-    code: str
-    params: dict = {}
-
-
-class BackupStatusOut(BaseModel):
-    backup_dir: str
-    backup_time: str
-    current_version: int
-    pending_changes: bool
-    last_attempt: Optional[str] = None
-    last_reason: Optional[str] = None
-    last_success: Optional[str] = None
-    last_version: Optional[int] = None
-    last_file: Optional[str] = None
-    last_result: Optional[str] = None
-    # {code, params}; a plain string only in a status file written before B-020
-    last_error: Optional[Union[CodeOut, str]] = None
-    last_scheduled_run: Optional[str] = None
-    files: list[BackupFileOut] = []
-
-
-class BackupVerifyOut(BaseModel):
-    """Result of the read-only check of one backup file (B-022)."""
-    name: str
-    ok: bool
-    problems: list[CodeOut]
-    size: int
-    file_version: int
-    data_version: Optional[int] = None
-    schema_version: Optional[int] = None
-    counts: dict[str, int]
-    sha256: Optional[str] = None
-    sha256_logged: Optional[str] = None
-
-
-class UpdaterLastUpdateOut(BaseModel):
-    """The last update the host updater ran (B-026)."""
-    model_config = ConfigDict(extra="ignore", populate_by_name=True)
-    from_: Optional[str] = Field(None, alias="from")
-    to: Optional[str] = None
-    result: Literal["success", "rolled_back", "rollback_failed", "failed"]
-    at: Optional[str] = None
-
-
-class UpdaterHostOut(BaseModel):
-    """What the host updater wrote to updater/status.json (B-026). Values are codes and versions."""
-    model_config = ConfigDict(extra="ignore")
-    mode: Literal["auto", "notify"]
-    state: Literal["idle", "updating"]
-    current: Optional[str] = None
-    latest: Optional[str] = None
-    checked_at: Optional[str] = None
-    check_error: Optional[str] = None
-    target: Optional[str] = None
-    failed_version: Optional[str] = None
-    last_update: Optional[UpdaterLastUpdateOut] = None
-
-
-class UpdateStatusOut(BaseModel):
-    """GET /api/update/status (B-026). FastAPI serializes by alias, so `last_update.from` keeps its name."""
-    enabled: bool
-    running_version: str
-    host: Optional[UpdaterHostOut] = None
-    host_error: Optional[CodeOut] = None
-    update_available: bool = False
-    request_pending: bool = False
-    log_tail: list[str] = []

@@ -4,7 +4,13 @@
 > (import-time config) and TG-6 (scheduler always starts), so the subprocess-per-test design
 > from the first draft is dropped. Everything except Playwright now runs in-process.
 > Later merges added `contracts/data/schema.md` (DATA-001..015 are now all specified) and named
-> `Settings.app_user` / `app_password`; gap G-1 and finding F-1/F-11 are closed.
+> `Settings.auth_user` / `auth_password`; gap G-1 and finding F-1/F-11 are closed.
+>
+> **B-033 (app-host):** the app's own backup, restore and updater are gone, and with them
+> `backup/`, the old `deploy/` tests, the `nas` fixture and the BKP/RESTORE/FE-BACKUP/UPDATER
+> clauses. The plan below still mentions them as written at the time. `settings` now builds
+> `Settings(db_path=..., status_dir=<tmp>/status, auth_password="")`, and `deploy/` checks the
+> files for app-host (`app-host/app.yaml`, `compose.yml`, `Dockerfile`).
 
 Black-box suite written only from `contracts/**`, `README.md`, and the config/entry-point
 files. No implementation code under `app/` has been read.
@@ -55,7 +61,7 @@ tests/contract/
 |---|---|---|
 | `workdir` | function | A fresh `tmp_path` tree: `data/finanzen.sqlite`, `nas/`. Nothing is shared between tests. |
 | `nas` | function | The temp NAS dir (`BACKUP_DIR`). Options: `marker=True/False`, `exists=True/False`, `read_only=True`. Helper methods: `put_marker()`, `files()`. |
-| `settings` (factory) | function | Builds `Settings(db_path=<tmp>/data/finanzen.sqlite, backup_dir=<tmp>/nas, backup_require_marker=True, backup_scheduler=False, app_password="")`, with per-test overrides (`app_password`, `app_user`, `backup_require_marker`, `backup_time`). Field names are taken from the contract (`db_path`, `backup_dir`, `backup_time`, `backup_require_marker`, `backup_scheduler`) and from the existing harness (`app_password`). |
+| `settings` (factory) | function | Builds `Settings(db_path=<tmp>/data/finanzen.sqlite, backup_dir=<tmp>/nas, backup_require_marker=True, backup_scheduler=False, auth_password="")`, with per-test overrides (`auth_password`, `auth_user`, `backup_require_marker`, `backup_time`). Field names are taken from the contract (`db_path`, `backup_dir`, `backup_time`, `backup_require_marker`, `backup_scheduler`) and from the existing harness (`auth_password`). |
 | `app_client` (factory) | function | `with TestClient(create_app(settings)) as c`: runs the lifespan, so the DB is initialised. Several differently configured apps can coexist in one process. Used for all API, backend-HTTP, backup-HTTP and e2e HTTP tests. |
 | `live_server` (factory) | function | Only for Playwright: serves `create_app(settings)` with `uvicorn.Server` in a background thread of the test process on a free port. No env vars, no subprocess. Waits for `/healthz` by polling, shuts the server down at teardown. |
 | `api` (`seed`) | function | Builders that go through the public API only: `seed.account(...)`, `seed.entry(...)`, `seed.adjustment(...)`, `seed.checkpoint(...)`, `seed.standard_world()` (the account/entry set from the e2e preconditions). They take any client (`TestClient` or `httpx`). |
@@ -90,7 +96,7 @@ IDs are from `contracts/TRACEABILITY.md`. "FS" = file-based, "IP" = in-process i
 | db-errors | DB-ERR-001..005 | `backend/` IP | |
 | forecast | FC-001..032 | `backend/` IP (pure) | Table-driven. 011 as OBSERVED + OQ #6 (not flagged suspicious): tested. 028 is skipped (OQ #7 "review"). |
 | schemas | SCH-001..018 | `backend/` IP | Parametrized valid/invalid cases per field. |
-| auth | AUTH-001..007 | `backend/` `app_client` with `app_password` set | 006 is not observable. |
+| auth | AUTH-001..007 | `backend/` `app_client` with `auth_password` set | 006 is not observable. |
 | errors envelope | ERRENV-001..009 | `backend/` `app_client` | 009 is sampled over the error responses seen in the suite. |
 | API | API-STATE-*, API-ACC-*, API-RES-*, API-AUDIT-*, API-FC-*, API-BKP-*, API-EXPORT-* | `api/` `app_client` | API-RES-018 skipped (OQ #3). API-RES-020 tested only as "archive is accepted" (OQ #10). API-FC-007 skipped (OQ #8). API-RES-015: status only (OQ #9). |
 | Backup | BKP-002..015, 017 (partly), 018, 020..023; API-BKP | `backup/` | Artifact validity, version/filename, `backups.log`, never-delete, concurrent writes, every failure mode, permission denied, unreachable NAS. |

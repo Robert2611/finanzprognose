@@ -174,17 +174,8 @@ Existing test keys: `flow`=test_full_flow, `lock`=test_optimistic_locking_and_au
 | ERRENV-009 | I | — |
 | ERRENV-010 | R | — |
 | SETTINGS-001 | T | env |
-| SETTINGS-002 | T | env |
 | SETTINGS-003 | T | env |
 | SETTINGS-004 | R | — |
-| UPDATER-001 | R | — |
-| UPDATER-002 | R | — |
-| UPDATER-003 | R | — |
-| UPDATER-004 | R | — |
-| UPDATER-005 | I | — |
-| UPDATER-006 | R | — |
-| UPDATER-007 | R | — |
-| UPDATER-008 | R | — |
 
 ## HTTP API
 | Clause | Tag | Covered by |
@@ -253,69 +244,14 @@ Existing test keys: `flow`=test_full_flow, `lock`=test_optimistic_locking_and_au
 | API-FC-007 | R | — |
 | API-FC-008 | I | — |
 | API-FC-009 | R | — |
-| API-BKP-001 | T | bstat |
-| API-BKP-002 | I | — |
-| API-BKP-003 | I | — |
-| API-BKP-004 | T | bkp |
-| API-BKP-005 | T | bkp |
-| API-BKP-006 | T | bkp |
-| API-BKP-007 | T | bkp |
-| API-BKP-008 | I | — |
-| API-BKP-009 | I | bkp |
-| API-BKP-010 | R | — |
-| API-BKP-011 | R | — |
-| API-UPD-001 | R | — |
-| API-UPD-002 | R | — |
-| API-UPD-003 | R | — |
-| API-UPD-004 | R | — |
-| API-UPD-005 | R | — |
 | API-EXPORT-001 | I | — |
 | API-EXPORT-002 | I | — |
 | API-EXPORT-003 | I | — |
 | API-EXPORT-004 | I | — |
 | API-EXPORT-005 | I | — |
-
-## Backup
-| Clause | Tag | Covered by |
-|---|---|---|
-| BKP-001 | R | — |
-| BKP-002 | R | bkp |
-| BKP-003 | R/T | bkp |
-| BKP-004 | O | — |
-| BKP-005 | I | — |
-| BKP-006 | R/T | bkp |
-| BKP-007 | I | — |
-| BKP-008 | I | — |
-| BKP-009 | R | bkp |
-| BKP-010 | R/T | bkp |
-| BKP-011 | R | — |
-| BKP-012 | T | bkp |
-| BKP-013 | R | — |
-| BKP-014 | R | — |
-| BKP-015 | R/T | bkp |
-| BKP-016 | R | — |
-| BKP-017 | I | — |
-| BKP-018 | I | bkp (indirect) |
-| BKP-019 | R | — |
-| BKP-020 | I | bstat |
-| BKP-021 | R/I | — |
-| BKP-022 | I | — |
-| BKP-023 | R | — |
-| BKP-024 | R | — |
-| BKP-025 | I | — |
-| BKP-026 | R | — |
-| BKP-027 | R | — |
-| BKP-028 | R | — |
-| BKP-029 | R | — |
-| BKP-030 | R | — |
-| BKP-031 | R | — |
-| RESTORE-001 | R | — |
-| RESTORE-002 | R | — |
-| RESTORE-003 | I | — |
-| RESTORE-004 | I | — |
-| RESTORE-005 | I | — |
-| RESTORE-006 | I | — |
-| RESTORE-007 | R | — |
+| API-EXPORT-006 | R | — |
+| API-EXPORT-007 | R | — |
+| API-APPHOST-001..004 | R | — |
 
 ## Frontend
 | Clause | Tag | Covered by |
@@ -329,6 +265,7 @@ Existing test keys: `flow`=test_full_flow, `lock`=test_optimistic_locking_and_au
 | FE-FORM-016 | R | — |
 | FE-NAV-001..010 | I | — |
 | FE-NAV-011 | I | — |
+| FE-NAV-012 | R | — |
 | FE-FORECAST-001..010 | I | — |
 | FE-FORECAST-011 | R | — |
 | FE-FORECAST-012 | R | — |
@@ -358,39 +295,13 @@ Existing test keys: `flow`=test_full_flow, `lock`=test_optimistic_locking_and_au
 | FE-AUDIT-012 | R | — |
 | FE-AUDIT-013 | R | — |
 | FE-AUDIT-014 | R | — |
-| FE-BACKUP-001..002 | I | — |
-| FE-BACKUP-003 | R | — |
-| FE-BACKUP-004..006 | I | — |
-| FE-BACKUP-007 | R | — |
-| FE-BACKUP-008..009 | I | — |
-| FE-BACKUP-010 | I | — |
-| FE-BACKUP-011..013 | R | — |
-| FE-UPDATE-001 | R | — |
-| FE-UPDATE-002 | R | — |
-| FE-UPDATE-003 | R | — |
-| FE-UPDATE-004 | R | — |
-| FE-UPDATE-005 | R | — |
-| FE-UPDATE-006 | R | — |
-| FE-UPDATE-007 | I | — |
 
 (No existing test covers any frontend clause — there is no browser/DOM harness today.)
 
 ## Deploy
 | Clause | Tag | Covered by |
 |---|---|---|
-| DEPLOY-UPD-001 | R | — |
-| DEPLOY-UPD-002 | R | — |
-| DEPLOY-UPD-003 | R | — |
-| DEPLOY-UPD-004 | R | — |
-| DEPLOY-UPD-005 | R | — |
-| DEPLOY-UPD-006 | R | — |
-| DEPLOY-UPD-007 | R | — |
-| DEPLOY-UPD-008 | R | — |
-| DEPLOY-UPD-009 | I | — |
-| DEPLOY-UPD-010 | I | — |
-| DEPLOY-UPD-011 | R | — |
-| DEPLOY-UPD-012 | R | — |
-| DEPLOY-UPD-013 | R | — |
+| DEPLOY-APPHOST-001..005 | R | — |
 
 ## End-to-end
 `HTTP`=HTTP-checkable, `BR`=BROWSER-REQUIRED.
@@ -433,16 +344,7 @@ Existing test keys: `flow`=test_full_flow, `lock`=test_optimistic_locking_and_au
 | E2E-ARCH-008 | HTTP | lock |
 | E2E-ARCH-009 | HTTP | nodel |
 | E2E-ARCH-010 | BR | — |
-| E2E-BKP-001 | BR | — |
-| E2E-BKP-002 | HTTP | bkp |
-| E2E-BKP-003 | BR | — |
-| E2E-BKP-004 | HTTP | bkp |
-| E2E-BKP-005 | HTTP | bkp |
-| E2E-BKP-006 | HTTP | bkp |
-| E2E-BKP-007 | BR | — |
-| E2E-BKP-008 | HTTP | bkp |
 | E2E-BKP-009 | HTTP | — |
-| E2E-BKP-010 | HTTP | — |
 | E2E-AUTH-001 | HTTP | — |
 | E2E-AUTH-002 | HTTP | — |
 | E2E-AUTH-003 | HTTP | — |
@@ -452,12 +354,14 @@ Existing test keys: `flow`=test_full_flow, `lock`=test_optimistic_locking_and_au
 | E2E-AUTH-007 | BR | — |
 | E2E-AUTH-008 | HTTP | state |
 | E2E-AUTH-009 | BR | — |
-| E2E-AUTH-010 | BR | — |
 
 ## Summary
-- **Units:** 38 (backend 11, api 8, frontend 9, data 1, backup 2, deploy 1, e2e 6).
-- **Clauses:** 491 total (B-026 added the updater, API-UPD, FE-UPDATE and DEPLOY-UPD clauses).
+- **Units:** 33 (backend 10, api 8, frontend 8, data 1, deploy 1, e2e 5).
+- **Clauses:** B-033 removed the app's own backup, restore and updater clauses (BKP, RESTORE,
+  UPDATER, API-BKP, API-UPD, FE-BACKUP, FE-UPDATE, DEPLOY-UPD, SETTINGS-002, FE-NAV-010,
+  E2E-BKP except 009, E2E-AUTH-010): app-host does that now. It added API-APPHOST,
+  API-EXPORT-006/007, FE-NAV-012 and DEPLOY-APPHOST.
 - **Already covered by an existing test (directly or indirectly):** ~45 clauses; the rest
   need new tests.
-- **`[OBSERVED]`-only clauses (treat with care):** 2 — API-RES-016, BKP-004. The others
+- **`[OBSERVED]`-only clauses (treat with care):** 1 — API-RES-016. The others
   were settled with the user (OPEN_QUESTIONS, 2026-11-23) and are now `R`.

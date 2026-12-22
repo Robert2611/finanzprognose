@@ -4,8 +4,6 @@ import sqlite3
 
 import pytest
 
-from tests.contract.backup.conftest import NAME, sha256
-from tests.contract.helpers.sqlite_view import integrity_check, scalar
 
 
 def acct(month, account_id):
@@ -197,31 +195,7 @@ def test_raw_delete_is_rejected_and_the_row_remains(client, seed, db_path, table
     conn.close()
 
 
-# ------------------------------------------------------------------ backup & export
-
-@pytest.mark.contract("E2E-BKP-002")
-def test_marker_missing_run_fails_and_writes_no_file(client, nas, seed):
-    """E2E-BKP-002: marker missing -> last_result 'error', last_error contains '.nas-marker', no backup file."""
-    seed.account("Giro")
-    st = client.post("/api/backup/run").json()
-    assert st["last_result"] == "error" and st["last_error"]["code"] == "marker_missing" and nas.backups() == []
-
-
-@pytest.mark.contract("E2E-BKP-004", "E2E-BKP-005", "E2E-BKP-006")
-def test_backup_sequence_ok_unchanged_ok_keeps_the_first_file(client, nas, seed):
-    """E2E-BKP-004/005/006: ok (+.json) -> unchanged (no new file) -> change -> ok with a second file; the first is untouched."""
-    nas.put_marker()
-    a = seed.account("Giro")
-    st = client.post("/api/backup/run").json()
-    assert st["last_result"] == "ok"
-    (first,) = nas.backups()
-    assert NAME.match(first) and nas.backups(".json") == [first[:-7] + ".json"]
-    digest = sha256(nas.path / first)
-    assert client.post("/api/backup/run").json()["last_result"] == "unchanged" and nas.backups() == [first]
-    client.put(f"/api/accounts/{a['id']}", json={"name": "Giro 2", "kind": "checking"})
-    assert client.post("/api/backup/run").json()["last_result"] == "ok"
-    assert len(nas.backups()) == 2 and first in nas.backups() and sha256(nas.path / first) == digest
-
+# ------------------------------------------------------------------ export
 
 @pytest.mark.contract("E2E-BKP-009")
 def test_export_has_all_sections_and_an_attachment_name(client, seed):
@@ -239,7 +213,7 @@ def basic(user, password):
 
 
 @pytest.mark.contract("E2E-AUTH-001")
-@pytest.mark.app_settings(app_password="s3cret")
+@pytest.mark.app_settings(auth_password="s3cret")
 def test_no_credentials_is_401_with_basic_challenge(anon_client):
     """E2E-AUTH-001: password set, no credentials -> 401 with a WWW-Authenticate: Basic header."""
     r = anon_client.get("/api/state")
@@ -247,21 +221,21 @@ def test_no_credentials_is_401_with_basic_challenge(anon_client):
 
 
 @pytest.mark.contract("E2E-AUTH-002")
-@pytest.mark.app_settings(app_password="s3cret")
+@pytest.mark.app_settings(auth_password="s3cret")
 def test_correct_credentials_are_200(anon_client):
-    """E2E-AUTH-002: correct APP_USER/APP_PASSWORD -> 200."""
+    """E2E-AUTH-002: correct BASIC_AUTH_USER/BASIC_AUTH_PASSWORD -> 200."""
     assert anon_client.get("/api/state", headers=basic("admin", "s3cret")).status_code == 200
 
 
 @pytest.mark.contract("E2E-AUTH-003")
-@pytest.mark.app_settings(app_password="s3cret")
+@pytest.mark.app_settings(auth_password="s3cret")
 def test_wrong_password_is_401(anon_client):
     """E2E-AUTH-003: wrong password -> 401."""
     assert anon_client.get("/api/state", headers=basic("admin", "nope")).status_code == 401
 
 
 @pytest.mark.contract("E2E-AUTH-004")
-@pytest.mark.app_settings(app_password="s3cret")
+@pytest.mark.app_settings(auth_password="s3cret")
 def test_healthz_is_open(anon_client):
     """E2E-AUTH-004: /healthz needs no credentials and returns {"ok": true}."""
     r = anon_client.get("/healthz")

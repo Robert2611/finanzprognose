@@ -19,6 +19,7 @@ nav button { background: none; border: 0; padding: 7px 12px; border-radius: 6px;
 nav button:hover { background: var(--bg); color: var(--ink); }
 nav button.active { background: var(--sel); color: var(--accent); font-weight: 600; }
 main { padding: 20px; max-width: 1500px; margin: 0 auto; }
+app-host-warning { display: block; max-width: 1500px; margin: 0 auto; padding: 0 20px; }   /* B-033 */
 h2 { font-size: 18px; margin: 0 0 12px; }
 h3 { font-size: 15px; margin: 0 0 8px; }
 .toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }

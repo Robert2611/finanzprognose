@@ -5,7 +5,7 @@ from tests.contract.frontend.conftest import field, put_value
 
 
 @pytest.mark.contract("E2E-AUTH-006")
-@pytest.mark.app_settings(app_password="s3cret", app_user="admin")
+@pytest.mark.app_settings(auth_password="s3cret", auth_user="admin")
 @pytest.mark.browser_context(http_credentials={"username": "admin", "password": "s3cret"})
 def test_spa_loads_after_basic_auth_credentials(page, seed_live):
     """E2E-AUTH-006: with valid Basic credentials the SPA loads and the Prognose view renders."""
@@ -16,7 +16,7 @@ def test_spa_loads_after_basic_auth_credentials(page, seed_live):
 
 
 @pytest.mark.contract("E2E-AUTH-006")
-@pytest.mark.app_settings(app_password="s3cret")
+@pytest.mark.app_settings(auth_password="s3cret")
 def test_spa_is_not_served_without_credentials(browser, live_server):
     """E2E-AUTH-006/AUTH-007: without credentials the browser gets 401 and the SPA does not render."""
     ctx = browser.new_context(base_url=live_server.url)

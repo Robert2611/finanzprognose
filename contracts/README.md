@@ -23,17 +23,16 @@ source tag.
 
 | Layer | Directory | Contracts |
 |---|---|---|
-| Backend (Python) | `backend/` | db-connection, db-schema, db-crud, db-audit, db-errors, forecast, schemas, auth, app-errors, settings, updater |
-| HTTP API | `api/` | health-and-state, accounts, resources, audit, forecast, backup, export, update |
-| Frontend (lit-html) | `frontend/` | core-helpers, form-dialog, navigation, forecast-view, entries-view, once-view, accounts-view, audit-view, backup-view, update-view |
+| Backend (Python) | `backend/` | db-connection, db-schema, db-crud, db-audit, db-errors, forecast, schemas, auth, app-errors, settings |
+| HTTP API | `api/` | health-and-state, accounts, resources, audit, forecast, export, app-host |
+| Frontend (lit-html) | `frontend/` | core-helpers, form-dialog, navigation, forecast-view, entries-view, once-view, accounts-view, audit-view |
 | Data | `data/` | schema |
-| Backup | `backup/` | backup, restore-manual |
-| Deploy (host scripts) | `deploy/` | auto-update |
-| End-to-end | `e2e/` | onboarding-forecast, bookings-adjustments, checkpoints-deviation, archive-restore-undo, backup-and-export, auth-and-persistence |
+| Deploy (files for app-host) | `deploy/` | app-host |
+| End-to-end | `e2e/` | onboarding-forecast, bookings-adjustments, checkpoints-deviation, archive-restore-undo, export, auth-and-persistence |
 
 Supporting documents:
 - `INVENTORY.md` — the unit map and architecture overview.
-- `ENVIRONMENT.md` — how to install, run, point at a temp DB, simulate NAS failures,
+- `ENVIRONMENT.md` — how to install, run, point at a temp DB, simulate app-host's status file,
   control the clock, and the known testability gaps.
 - `OPEN_QUESTIONS.md` — ambiguities and suspected bugs, numbered, referenced by clauses.
 - `TRACEABILITY.md` — every clause ID × layer × source tag × existing test coverage.
@@ -65,14 +64,14 @@ E2E clauses additionally carry a verification tag:
 ## Rules for the test-writing agent
 
 **You may read:** everything in `contracts/`, the project `README.md`, and the public
-entry points needed to *start and configure* the app — `deploy/docker-compose.yml`, `Dockerfile`,
-`.env.example`, `.devcontainer/devcontainer.json`, `.vscode/launch.json`, `requirements*.txt`,
+entry points needed to *start and configure* the app — `app-host/compose.yml`, `app-host/app.yaml`,
+`Dockerfile`, `.devcontainer/devcontainer.json`, `.vscode/launch.json`, `requirements*.txt`,
 and the environment-variable names those expose.
 (`tests/test_app.py`, the old hand-written suite, has been removed; `tests/contract/` is
 the only test suite.)
 
 **You may NOT read:** the implementation under `app/` — not `app/main.py`, `app/db/*`,
-`app/forecast.py`, `app/backup.py`, `app/schemas.py`, `app/auth.py`, `app/errors.py`,
+`app/forecast.py`, `app/schemas.py`, `app/auth.py`, `app/errors.py`,
 `app/contracts.py`, nor the frontend JS under `app/static/`. The vendored
 `app/static/vendor/lit-html.js` is third-party and also off-limits. If a contract is
 missing information you need (a selector, a schema field, an error format), treat that as

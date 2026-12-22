@@ -10,7 +10,7 @@ from pathlib import Path
 from tests.contract.helpers.clauses import known_ids
 
 HERE = Path(__file__).resolve().parents[1]
-LAYERS = ["data", "backend", "api", "backup", "frontend", "e2e"]
+LAYERS = ["data", "backend", "api", "deploy", "frontend", "e2e"]
 ORDER = {"passed": 0, "failed": 1, "skipped": 2, "xfailed": 3, "xpassed": 4}
 
 

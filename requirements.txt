@@ -1,3 +1,6 @@
 fastapi==0.115.6
 uvicorn==0.34.0
 pydantic==2.10.4
+# Shared code of app-host (status file, warning component, app.yaml validator). Released with
+# app-host as a wheel; keep the version in step with the app-host installed on the VM.
+app-host-client @ https://github.com/Robert2611/app-host/releases/download/v0.2.2/app_host_client-0.2.2-py3-none-any.whl

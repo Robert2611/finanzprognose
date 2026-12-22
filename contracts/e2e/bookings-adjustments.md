@@ -9,7 +9,7 @@ covers the main validation errors shown to the user.
 
 ## Preconditions
 A database with at least two accounts, each with a starting checkpoint (so the forecast
-computes). `APP_PASSWORD` empty or credentials supplied.
+computes). `BASIC_AUTH_PASSWORD` empty or credentials supplied.
 
 ## Scenarios
 
