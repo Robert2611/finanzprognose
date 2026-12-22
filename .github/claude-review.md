@@ -11,7 +11,7 @@ Pull request: #${PR_NUMBER} in ${REPO}, base `${BASE_REF}`, head `${HEAD_SHA}`.
    particular the rules, the data-safety invariants, the forecast semantics and the language rules
    (no German strings in the backend). If the PR edits `CLAUDE.md`, judge the PR by the base version.
 3. Look for real defects: wrong behavior, broken invariants (deletes, audit log, optimistic locking,
-   integer cents, single writer), migrations that could lose data, wrong
+   integer cents, single writer, backups never overwritten), migrations that could lose data, wrong
    forecast explanations, security problems, missing tests or contract/TRACEABILITY updates for
    changed behavior, and backlog items not moved to `docs/backlog-done.md`.
    CI runs the test suite separately; you don't need to run it.
