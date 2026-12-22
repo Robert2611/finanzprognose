@@ -1,5 +1,5 @@
 """HTTP Basic Auth middleware. Credentials come from the serving app's `Settings`;
-an empty `app_password` disables auth. `/healthz` is always open."""
+an empty `auth_password` disables auth. `/healthz` is always open."""
 import base64
 import secrets
 
@@ -9,14 +9,14 @@ from fastapi.responses import Response
 
 async def basic_auth(request: Request, call_next):
     s = request.app.state.settings
-    if s.app_password and request.url.path != "/healthz":
+    if s.auth_password and request.url.path != "/healthz":
         ok = False
         h = request.headers.get("authorization", "")
         if h.startswith("Basic "):
             try:
                 user, _, pw = base64.b64decode(h[6:]).decode("utf-8").partition(":")
-                ok = (secrets.compare_digest(user.encode(), s.app_user.encode())
-                      and secrets.compare_digest(pw.encode(), s.app_password.encode()))
+                ok = (secrets.compare_digest(user.encode(), s.auth_user.encode())
+                      and secrets.compare_digest(pw.encode(), s.auth_password.encode()))
             except Exception:  # noqa: BLE001
                 ok = False
         if not ok:

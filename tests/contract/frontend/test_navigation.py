@@ -1,10 +1,11 @@
 import pytest
 from playwright.sync_api import expect
 
+from tests.contract.api.test_app_host_api import write_status
+
 NAV = [("prognose", "Prognose"), ("buchungen", "Wiederkehrend"), ("einmalig", "Einmalig"), ("konten", "Konten & Ist-Stände"),
-       ("verlauf", "Verlauf"), ("sicherung", "Sicherung"), ("version", "Version")]
-HEADINGS = {"buchungen": "Wiederkehrende Buchungen", "einmalig": "Einmalige Buchungen", "konten": "Konten & Ist-Stände", "verlauf": "Änderungsverlauf", "sicherung": "Sicherung",
-            "version": "Laufende Version"}
+       ("verlauf", "Verlauf")]
+HEADINGS = {"buchungen": "Wiederkehrende Buchungen", "einmalig": "Einmalige Buchungen", "konten": "Konten & Ist-Stände", "verlauf": "Änderungsverlauf"}
 
 
 @pytest.fixture
@@ -32,14 +33,14 @@ def test_initial_view_comes_from_the_hash(one_account):
 
 
 @pytest.mark.contract("FE-NAV-002", "E2E-ONBOARD-007")
-def test_header_shows_brand_seven_nav_buttons_and_pill(app_page):
-    """FE-NAV-002: header has the brand, the seven nav buttons with exact labels, and the backup pill."""
+def test_header_shows_brand_and_five_nav_buttons(app_page):
+    """FE-NAV-002: header has the brand and the five nav buttons with exact labels; no backup or update pill (B-033)."""
     page = app_page.open()
     expect(page.locator("header .brand")).to_have_text("Finanzprognose")
     buttons = page.locator("#nav button")
-    expect(buttons).to_have_count(7)
+    expect(buttons).to_have_count(5)
     assert [(b.get_attribute("data-view"), b.inner_text().strip()) for b in buttons.all()] == NAV
-    expect(page.locator("button#backupPill.pill")).to_be_visible()
+    assert page.locator("#backupPill, #updatePill").count() == 0
     assert page.locator("main#main").count() == 1 and page.locator("div#toast").count() == 1
 
 
@@ -93,7 +94,7 @@ def test_view_render_failure_shows_an_error_banner_not_a_blank_shell(one_account
     page.route("**/api/forecast*", lambda r: r.fulfill(status=500, content_type="application/json", body='{"detail":"render kaputt"}'))
     page.goto("/")
     expect(page.locator("#main .banner.err")).to_be_visible()
-    expect(page.locator("#nav button")).to_have_count(7)
+    expect(page.locator("#nav button")).to_have_count(len(NAV))
     page.locator('#nav button[data-view="konten"]').click()
     expect(page.locator("#main")).to_contain_text("Konten & Ist-Stände")
 
@@ -141,15 +142,27 @@ def test_saving_in_a_dialog_refreshes_the_view(app_page):
     expect(page.locator(".cards")).to_contain_text("Frisch")
 
 
-@pytest.mark.contract("FE-NAV-010")
-def test_backup_pill_opens_the_backup_view(one_account):
-    """FE-NAV-010: the backup pill is a nav control (data-view=sicherung) that opens the backup view."""
-    page = one_account.open()
-    pill = page.locator("button#backupPill")
-    assert pill.get_attribute("data-view") == "sicherung"
-    pill.click()
-    expect(page.locator("#main")).to_contain_text("Sicherung")
-    assert page.evaluate("location.hash") == "#sicherung"
+
+
+@pytest.mark.contract("FE-NAV-012")
+def test_app_host_warning_shows_a_failed_backup(app_page, settings):
+    """FE-NAV-012: the page carries app-host's warning component; it shows a failed backup with the link to app-host."""
+    write_status(settings, error="NAS nicht eingebunden", nas_mounted=False)
+    page = app_page.open()
+    warning = page.locator("app-host-warning")
+    assert warning.get_attribute("src") == "/api/app-host/status"
+    expect(warning).to_contain_text("Die letzte Sicherung ist fehlgeschlagen.")
+    expect(warning.locator("a")).to_have_attribute("href", "http://192.168.1.20:8090/apps/finanzprognose")
+
+
+@pytest.mark.contract("FE-NAV-012")
+def test_app_host_warning_is_empty_while_all_is_well(app_page, settings):
+    """FE-NAV-012: with a current status file and no problems the component shows nothing."""
+    write_status(settings, latest="v2.0.0")
+    page = app_page.open()
+    with page.expect_response(lambda r: r.url.endswith("/api/app-host/status")):
+        page.reload()
+    expect(page.locator("app-host-warning")).to_have_text("")
 
 
 @pytest.mark.contract("FE-NAV-011")

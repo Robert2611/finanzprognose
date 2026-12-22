@@ -7,8 +7,8 @@ from fastapi import APIRouter, Body, Depends, HTTPException, Query
 from fastapi.responses import JSONResponse
 from pydantic import ValidationError
 
-from . import backup, backup_verify, db, errors, forecast
-from .contracts import AuditEntryOut, BackupStatusOut, BackupVerifyOut, StateResponse
+from . import db, errors, forecast
+from .contracts import AuditEntryOut, StateResponse
 from .schemas import AccountCreate, Base, MODELS
 from .settings import Settings, get_settings
 
@@ -122,25 +122,6 @@ def get_forecast(start: Optional[str] = Query(None, pattern=r"^\d{4}-(0[1-9]|1[0
     with db.read(s.db_path) as conn:
         state = {t: db.all_rows(conn, t) for t in db.TABLES}
     return forecast.compute(state, start, months, include)
-
-
-@router.get("/api/backup/status", response_model=BackupStatusOut)
-def backup_status(s: Settings = Depends(get_settings)):
-    return backup.status(s) | {"files": backup.list_backups(s, 30)}
-
-
-@router.post("/api/backup/run", response_model=BackupStatusOut)
-def backup_run(s: Settings = Depends(get_settings)):
-    return backup.run_backup(s, force=False, reason=backup.REASON_MANUAL) | {"files": backup.list_backups(s, 30)}
-
-
-@router.get("/api/backup/verify", response_model=BackupVerifyOut)
-def backup_verify_file(name: str = Query(..., max_length=200), s: Settings = Depends(get_settings)):
-    """Read-only check of one backup file (B-022); never writes to BACKUP_DIR or the live DB."""
-    try:
-        return backup_verify.verify_backup(s, name)
-    except backup_verify.BackupNotFound:
-        raise HTTPException(404, detail={"code": "backup_not_found", "params": {"name": name}})
 
 
 @router.get("/api/export")

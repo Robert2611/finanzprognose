@@ -4,8 +4,8 @@ Layer: api
 
 ## Purpose
 Lets the user download the complete dataset as a human-readable JSON file, independent of
-the app — the same export that is written alongside each backup. It is a plain,
-app-independent snapshot.
+the app. It is a plain, app-independent snapshot. app-host stores the same JSON next to each
+backup, through the export command (B-033).
 
 ## Interface
 - `GET /api/export` → `200` JSON body with a `Content-Disposition: attachment;
@@ -19,6 +19,8 @@ app-independent snapshot.
     "data_version": <int>
   }
   ```
+- `python -m app.export` (the `export_command` in `app-host/app.yaml`, B-033) prints the same
+  body to stdout. app-host runs it with `docker exec` in the running container.
 
 ## Dependencies & side effects
 Read-only. Serializes all four data tables plus the full audit log.
@@ -35,6 +37,10 @@ Read-only. Serializes all four data tables plus the full audit log.
   (chronological), the reverse of `GET /api/audit`'s default order.
 - `API-EXPORT-005` [INFERRED] `data_version` in the export equals the current change
   counter.
+- `API-EXPORT-006` [README] `python -m app.export` writes the same JSON as `GET /api/export`
+  to stdout (all sections, valid JSON) and exits with `0`. It only reads the database.
+- `API-EXPORT-007` [README] When the database file doesn't exist, the export command exits
+  with `1`, says so on stderr and does not create the file.
 
 ## Examples
 - Fresh DB → `{accounts:[],entries:[],adjustments:[],checkpoints:[],audit_log:[],

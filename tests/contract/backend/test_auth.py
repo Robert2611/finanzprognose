@@ -8,13 +8,14 @@ def basic(user, password):
 
 
 SECRET = "s3cret"
-gated = pytest.mark.app_settings(app_password=SECRET)
+gated = pytest.mark.app_settings(auth_password=SECRET)
 
 
 @pytest.mark.contract("AUTH-001")
 @gated
 @pytest.mark.parametrize("method,url", [("get", "/api/state"), ("get", "/api/forecast"), ("get", "/api/audit"),
-                                        ("get", "/api/backup/status"), ("get", "/api/export"), ("post", "/api/backup/run")])
+                                        ("get", "/api/export"), ("get", "/api/app-host/status"),
+                                        ("get", "/app-host-warning.js")])
 def test_requests_without_credentials_get_401_with_challenge(anon_client, method, url):
     """AUTH-001: with a password set, an unauthenticated request returns 401 + WWW-Authenticate Basic realm."""
     r = getattr(anon_client, method)(url)
@@ -62,15 +63,15 @@ def test_correct_credentials_reach_the_route(anon_client):
 
 
 @pytest.mark.contract("AUTH-004")
-@pytest.mark.app_settings(app_password=SECRET, app_user="robert")
+@pytest.mark.app_settings(auth_password=SECRET, auth_user="robert")
 def test_configured_username_is_honoured(anon_client):
-    """AUTH-004: APP_USER is configurable; the configured user works and the default one does not."""
+    """AUTH-004: BASIC_AUTH_USER is configurable; the configured user works and the default one does not."""
     assert anon_client.get("/api/state", headers=basic("robert", SECRET)).status_code == 200
     assert anon_client.get("/api/state", headers=basic("admin", SECRET)).status_code == 401
 
 
 @pytest.mark.contract("AUTH-004")
-@pytest.mark.app_settings(app_password="pässwörd:ü 日本", app_user="üser")
+@pytest.mark.app_settings(auth_password="pässwörd:ü 日本", auth_user="üser")
 def test_unicode_credentials_and_colon_in_password(anon_client):
     """AUTH-004: non-ASCII user/password and a colon inside the password authenticate correctly."""
     assert anon_client.get("/api/state", headers=basic("üser", "pässwörd:ü 日本")).status_code == 200

@@ -85,10 +85,6 @@ const VALIDATION_CODES = {
 };
 const ERROR_CODES = {
   not_found: p => `${ENTITY[p.entity] || p.entity} #${p.id} nicht gefunden`,
-  backup_not_found: p => `Sicherung „${p.name}“ nicht gefunden.`,
-  updater_not_configured: () => 'Die automatische Aktualisierung ist auf diesem System nicht eingerichtet.',
-  update_in_progress: () => 'Es läuft bereits ein Update.',
-  updater_unavailable: () => 'Die Update-Anfrage konnte nicht abgelegt werden (Ordner /updater nicht beschreibbar).',
   conflict: () => 'Der Datensatz wurde inzwischen geändert. Bitte Seite neu laden und erneut versuchen.',
   unknown_table: () => 'Unbekannter Datentyp',
   ref_not_found: p => `Verweis ${p.field}=${p.id} existiert nicht.`,
@@ -123,46 +119,6 @@ const WARNING_CODES = {
 };
 export const warnMsg = w => WARNING_CODES[w.code]?.(w) ?? w.code;
 
-// ------------------------------------------------------------ Sicherung: Codes -> Deutsch (B-020, B-022)
-const BACKUP_ERROR_CODES = {
-  backup_dir_missing: p => `Backup-Ziel ${p.dir} existiert nicht.`,
-  marker_missing: p => `Datei ${p.marker} fehlt im Backup-Ziel – ist das NAS eingebunden? Es wurde nichts gesichert.`,
-  integrity_failed: p => `Integritätsprüfung der Sicherung fehlgeschlagen: ${p.result}`,
-  backup_failed: p => `Unerwarteter Fehler: ${p.detail}`,
-};
-/** German text of a backup last_error: {code, params}, or a plain string from a status file written before B-020. */
-export const backupErrMsg = e => e == null ? '' : typeof e === 'string' ? e : BACKUP_ERROR_CODES[e.code]?.(e.params || {}) ?? e.code;
-const BACKUP_REASONS = { scheduled: 'Zeitplan', manual: 'manuell', retry: 'Wiederholung nach Fehler' };
-/** German label of a backup run reason; older status files hold German text already and show as-is. */
-export const backupReason = r => r ? BACKUP_REASONS[r] ?? r : '';
-const VERIFY_PROBLEMS = {
-  checksum_mismatch: () => 'Die Prüfsumme weicht vom Eintrag in backups.log ab – die Datei wurde nach dem Sichern verändert.',
-  integrity_failed: p => `Die Integritätsprüfung ist fehlgeschlagen: ${p.result}`,
-  not_a_database: p => `Die Datei ist keine lesbare SQLite-Datenbank (${p.detail}).`,
-  tables_missing: p => `Es fehlen Tabellen: ${p.tables}`,
-  version_mismatch: p => `Der Datenstand der Datei (Version ${p.data_version}) passt nicht zum Dateinamen (v${p.file_version}).`,
-};
-export const verifyProblemMsg = p => VERIFY_PROBLEMS[p.code]?.(p.params || {}) ?? p.code;
-
-// ------------------------------------------------------------ Version/Update: Codes -> Deutsch (B-026)
-const UPDATE_RESULTS = {
-  success: 'erfolgreich',
-  rolled_back: 'fehlgeschlagen – die vorherige Version läuft wieder',
-  rollback_failed: 'fehlgeschlagen – auch das Zurückrollen ist fehlgeschlagen, bitte auf dem Server prüfen',
-  failed: 'fehlgeschlagen – nichts wurde umgestellt',
-};
-export const updateResult = r => UPDATE_RESULTS[r] ?? r;
-const UPDATE_MODES = { auto: 'automatisch – neue Versionen werden alle 15 Minuten gesucht und installiert', notify: 'nur anzeigen – installiert wird erst nach „Jetzt aktualisieren“' };
-export const updateMode = m => UPDATE_MODES[m] ?? m;
-const UPDATER_ERRORS = {
-  pull_failed: () => 'Die neueste Version konnte nicht abgefragt werden (ghcr.io nicht erreichbar oder Token abgelaufen).',
-  bad_version_label: () => 'Das neueste Image hat keine gültige Versionsangabe.',
-  updater_status_missing: () => 'Vom Update-Dienst auf dem Server liegt noch kein Status vor. Läuft der Timer finanzprognose-update.timer?',
-  updater_status_unreadable: () => 'Der Status des Update-Dienstes ist nicht lesbar.',
-};
-/** German text of an updater code: a host check_error (string) or a host_error {code, params}. */
-export const updaterErrMsg = e => { const c = typeof e === 'string' ? e : e?.code; return c ? UPDATER_ERRORS[c]?.(e?.params || {}) ?? c : ''; };
-
 // ------------------------------------------------------------ Zustand
 export const S = { view: location.hash.slice(1) || 'prognose', data: null, from: thisMonth(), months: 24, sel: null, showArchived: false, fc: null };
 export const accName = id => S.data.accounts.find(a => a.id === id)?.name ?? `#${id}`;
@@ -170,7 +126,7 @@ export const entryName = id => S.data.entries.find(e => e.id === id)?.name ?? `#
 export const activeAccounts = () => S.data.accounts.filter(a => !a.archived);
 
 export async function load() { S.data = await api('GET', '/api/state'); }
-export async function refresh() { await load(); await render(); refreshBackupPill(); }
+export async function refresh() { await load(); await render(); }
 
 // ------------------------------------------------------------ Formular-Dialog
 export function formDialog({ title, fields, values = {}, submitLabel = 'Speichern', onSubmit, intro = '' }) {
@@ -274,8 +230,6 @@ import { renderEntries } from './entries.js';
 import { renderOnce } from './once.js';
 import { renderAccounts } from './accounts.js';
 import { renderAudit } from './audit.js';
-import { renderBackup, refreshBackupPill } from './backup.js';
-import { renderUpdate } from './update.js';
 
 export function setView(v) { S.view = v; location.hash = v; render(); }
 document.addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) setView(b.dataset.view); });
@@ -285,6 +239,6 @@ export async function render() {
   document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('active', b.dataset.view === S.view));
   const main = $('#main');
   try {
-    await ({ prognose: renderForecast, buchungen: renderEntries, einmalig: renderOnce, konten: renderAccounts, verlauf: renderAudit, sicherung: renderBackup, version: renderUpdate }[S.view] || renderForecast)(main);
+    await ({ prognose: renderForecast, buchungen: renderEntries, einmalig: renderOnce, konten: renderAccounts, verlauf: renderAudit }[S.view] || renderForecast)(main);
   } catch (ex) { renderLit(html`<div class="banner err">${ex.message}</div>`, main); }
 }

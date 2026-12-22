@@ -8,34 +8,30 @@ object, so nothing else in the app reads the environment.
 
 ## Interface
 `Settings.from_env(env: Mapping[str, str] = os.environ) -> Settings` (`app/settings.py`).
-`Settings` is a frozen dataclass with the fields `db_path`, `backup_dir`, `backup_time`,
-`backup_require_marker`, `backup_scheduler`, `app_user`, `app_password`, `app_version`,
-`update_dir` (defaults in
-`ENVIRONMENT.md` §2).
+`Settings` is a frozen dataclass with the fields `db_path`, `auth_user`, `auth_password`,
+`app_version` and `status_dir` (defaults in `ENVIRONMENT.md` §2). In production the variables
+come from `app-host/compose.yml` (B-033).
 
 ## Dependencies & side effects
 Reads only the mapping it is given. No files, no DB.
 
 ## Behavior clauses
 
-- `SETTINGS-001` [TEST] `DB_PATH`, `BACKUP_DIR`, `BACKUP_TIME`, `APP_USER` and
-  `APP_PASSWORD` are copied verbatim into `db_path`, `backup_dir`, `backup_time`,
-  `app_user` and `app_password`.
-- `SETTINGS-002` [TEST] `BACKUP_REQUIRE_MARKER=0` and `BACKUP_SCHEDULER=0` turn
-  `backup_require_marker` and `backup_scheduler` off; `1` (or leaving them unset) keeps
-  them on.
-- `SETTINGS-004` [README] `APP_VERSION` and `UPDATE_DIR` are copied into `app_version` and
-  `update_dir` (B-026); unset they are `"dev"` and `""` (no update folder).
+- `SETTINGS-001` [TEST] `DB_PATH`, `BASIC_AUTH_USER` and `BASIC_AUTH_PASSWORD` are copied
+  verbatim into `db_path`, `auth_user` and `auth_password`. `APP_USER` and `APP_PASSWORD` are
+  not read: app-host sets `APP_USER` to the uid:gid the container runs as (B-033).
+- `SETTINGS-004` [README] `APP_VERSION` and `APP_HOST_STATUS_DIR` are copied into
+  `app_version` and `status_dir`; unset they are `"dev"` and `"/app-host-status"`.
 - `SETTINGS-003` [TEST] A variable that is not set falls back to the dataclass default, so
   `Settings.from_env({}) == Settings()`.
 
+`SETTINGS-002` (the backup flags) was retired with the app's own backup in B-033.
+
 ## Examples
-- `{"DB_PATH": "/x/db.sqlite", "BACKUP_SCHEDULER": "0"}` → `db_path="/x/db.sqlite"`,
-  `backup_scheduler=False`, everything else default.
+- `{"DB_PATH": "/x/db.sqlite"}` → `db_path="/x/db.sqlite"`, everything else default.
 
 ## Out of scope / not specified
-- Validation of the values (e.g. a malformed `BACKUP_TIME`); `from_env` does none.
-- Flag values other than `0` and `1`.
+- Validation of the values; `from_env` does none.
 
 ## Open questions
 None.

@@ -1,9 +1,9 @@
 """Shared fixtures and plumbing for the black-box contract suite.
 
 Everything goes through the documented interface: ``create_app(Settings(...))`` + ``TestClient``,
-``app.db`` / ``app.backup`` / ``app.forecast`` / ``app.schemas`` functions, plain ``sqlite3`` on
-database/backup files, and (for Playwright) the same app served by an in-process uvicorn thread.
-Each test gets its own temp DB, status file and NAS directory, so tests are independent.
+``app.db`` / ``app.forecast`` / ``app.schemas`` functions, plain ``sqlite3`` on
+database files, and (for Playwright) the same app served by an in-process uvicorn thread.
+Each test gets its own temp DB and app-host status directory, so tests are independent.
 """
 import json
 import itertools
@@ -17,7 +17,6 @@ from app.main import create_app
 from app.settings import Settings
 
 from tests.contract.helpers.clauses import known_ids
-from tests.contract.helpers.nas import Nas
 from tests.contract.helpers.seed import Seed
 from tests.contract.helpers.server import LiveServer
 
@@ -119,15 +118,14 @@ def _marker_overrides(request) -> dict:
 
 @pytest.fixture
 def make_settings(tmp_path):
-    """Factory: a fresh, isolated Settings (own DB dir + own NAS dir) per call."""
+    """Factory: a fresh, isolated Settings (own DB dir + own app-host status dir) per call."""
     counter = itertools.count()
 
     def make(**overrides) -> Settings:
         base = tmp_path / f"app{next(counter)}"
-        nas = base / "nas"
-        nas.mkdir(parents=True, exist_ok=True)
-        values = dict(db_path=str(base / "data" / "finanzen.sqlite"), backup_dir=str(nas),
-                      backup_require_marker=True, backup_scheduler=False, app_password="")
+        status = base / "status"
+        status.mkdir(parents=True, exist_ok=True)
+        values = dict(db_path=str(base / "data" / "finanzen.sqlite"), status_dir=str(status), auth_password="")
         values.update(overrides)
         return Settings(**values)
 
@@ -138,14 +136,6 @@ def make_settings(tmp_path):
 def settings(make_settings, request) -> Settings:
     """The primary app's settings (override per test with @pytest.mark.app_settings(...))."""
     return make_settings(**_marker_overrides(request))
-
-
-@pytest.fixture
-def nas(settings) -> Nas:
-    """The primary app's NAS directory (exists, no marker yet)."""
-    n = Nas(Path(settings.backup_dir)).create()
-    yield n
-    n.restore_permissions()
 
 
 @pytest.fixture
@@ -179,11 +169,11 @@ def make_client(request):
 
 
 @pytest.fixture
-def client(make_client, settings, nas) -> TestClient:
+def client(make_client, settings) -> TestClient:
     """TestClient for the primary app. Sends Basic credentials automatically if a password is set."""
     kw = {}
-    if settings.app_password:
-        kw["auth"] = (getattr(settings, "app_user", "admin"), settings.app_password)
+    if settings.auth_password:
+        kw["auth"] = (settings.auth_user, settings.auth_password)
     tc = make_client(settings)
     if kw:
         tc.auth = kw["auth"]
@@ -191,7 +181,7 @@ def client(make_client, settings, nas) -> TestClient:
 
 
 @pytest.fixture
-def anon_client(make_client, settings, nas) -> TestClient:
+def anon_client(make_client, settings) -> TestClient:
     """TestClient for the primary app that never sends credentials."""
     return make_client(settings)
 
@@ -217,7 +207,7 @@ def browser_type_launch_args(browser_type_launch_args):
 
 
 @pytest.fixture
-def live_server(settings, nas):
+def live_server(settings):
     """The primary app served on a real local port (Playwright). No subprocess, no env vars."""
     srv = LiveServer(create_app(settings)).start()
     yield srv
@@ -245,6 +235,6 @@ def seed_live(live_server):
     """Seed builders for a live server (httpx client; same public API)."""
     import httpx
     s = live_server._server.config.app.state.settings
-    auth = (getattr(s, "app_user", "admin"), s.app_password) if s.app_password else None
+    auth = (s.auth_user, s.auth_password) if s.auth_password else None
     with httpx.Client(base_url=live_server.url, auth=auth) as c:
         yield Seed(c)

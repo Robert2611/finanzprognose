@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Finanzprognose</title>
 <link rel="stylesheet" href="style.css">
+<!-- B-033: warning component of app-host (backups, updates); shows nothing while all is well -->
+<script src="/app-host-warning.js" defer></script>
 </head>
 <body>
 <header>
@@ -15,12 +17,9 @@
     <button data-view="einmalig">Einmalig</button>
     <button data-view="konten">Konten &amp; Ist-Stände</button>
     <button data-view="verlauf">Verlauf</button>
-    <button data-view="sicherung">Sicherung</button>
-    <button data-view="version">Version</button>
   </nav>
-  <button id="updatePill" class="pill" data-view="version" hidden></button>
-  <button id="backupPill" class="pill" data-view="sicherung">Sicherung …</button>
 </header>
+<app-host-warning id="appHostWarning" src="/api/app-host/status"></app-host-warning>
 <main id="main"></main>
 <div id="toast"></div>
 <script type="module" src="app.js"></script>

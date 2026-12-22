@@ -7,7 +7,7 @@ contracts and `CLAUDE.md` point there.
 
 Status values: `open`, `in progress`.
 
-**Next free ID:** B-033
+**Next free ID:** B-034
 
 The forecast page should answer the questions the app is really used for: planning a year with
 its events (holidays, renovations, raises, parental leave ending) and seeing whether the money

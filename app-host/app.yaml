@@ -1,0 +1,22 @@
+# Description file for app-host (B-033). The image carries it as /app-host/app.yaml; app-host
+# reads it when the app is added or updated. Schema: app.schema.json in app-host-client
+# (checked by tests/contract/deploy/test_app_host_files.py).
+format_version: 1
+name: finanzprognose
+title: Finanzprognose
+image: ghcr.io/robert2611/finanzprognose
+default_port: 8080
+database: finanzen.sqlite
+health_check:
+  path: /healthz
+  timeout: 60s
+export_command: ["python", "-m", "app.export"]
+settings:
+  - name: BASIC_AUTH_USER
+    label: Benutzername
+  - name: BASIC_AUTH_PASSWORD
+    label: Passwort
+    secret: true
+backup:
+  schedule: daily
+  time: "03:00"
